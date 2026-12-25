@@ -1,7 +1,15 @@
 {
     "default": {
+        "crow": {
+            "baseline": "1.3.5",
+            "port-version": 0
+        },
         "erslib": {
             "baseline": "1.2.23",
+            "port-version": 0
+        },
+        "mailio": {
+            "baseline": "0.26.0",
             "port-version": 0
         }
     }

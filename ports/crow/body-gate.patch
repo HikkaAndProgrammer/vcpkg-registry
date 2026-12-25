@@ -1,0 +1,226 @@
+diff --git a/include/crow/app.h b/include/crow/app.h
+index 2894444..c81eb80 100644
+--- a/include/crow/app.h
++++ b/include/crow/app.h
+@@ -21,6 +21,7 @@
+ #include <string>
+ #include <functional>
+ #include <memory>
++#include <optional>
+ #include <future>
+ #include <cstdint>
+ #include <type_traits>
+@@ -349,6 +350,35 @@ namespace crow
+             return max_payload_;
+         }
+ 
++        /// \brief Questions about a request that are asked after its headers and before its body
++        struct body_gate_t
++        {
++            /// An answer refuses the request, its body is not read
++            std::function<std::optional<response>(const request&)> access;
++            /// The largest body of the request in bytes
++            std::function<uint64_t(const request&)> limit;
++            /// The answer to a body over the limit
++            std::function<response(const request&, uint64_t)> too_large;
++
++            explicit operator bool() const
++            {
++                return access && limit && too_large;
++            }
++        };
++
++        /// \brief Set the body gate, all three functions are needed. They run on the thread of the connection
++        self_t& body_gate(body_gate_t gate)
++        {
++            body_gate_ = std::move(gate);
++            return *this;
++        }
++
++        /// \brief Get the body gate
++        const body_gate_t& body_gate() const
++        {
++            return body_gate_;
++        }
++
+         self_t& signal_clear()
+         {
+             signals_.clear();
+@@ -934,6 +964,7 @@ namespace crow
+         unsigned int concurrency_ = 2;
+         std::atomic_bool is_bound_ = false;
+         uint64_t max_payload_{UINT64_MAX};
++        body_gate_t body_gate_;
+         std::string server_name_ = std::string("Crow/") + VERSION;
+         std::string bindaddr_ = "0.0.0.0";
+         std::string static_directory_ = CROW_STATIC_DIRECTORY;
+diff --git a/include/crow/http_connection.h b/include/crow/http_connection.h
+index ed526a1..5143e90 100644
+--- a/include/crow/http_connection.h
++++ b/include/crow/http_connection.h
+@@ -121,8 +121,12 @@ namespace crow
+             }
+         }
+ 
+-        void handle_header()
++        /// Returns false when the request was refused and its body must not be read.
++        bool handle_header()
+         {
++            if (!pass_body_gate())
++                return false;
++
+             // HTTP 1.1 Expect: 100-continue
+             if (req_.http_ver_major == 1 && req_.http_ver_minor == 1 && get_header_value(req_.headers, "expect") == "100-continue")
+             {
+@@ -142,6 +146,17 @@ namespace crow
+                 need_to_call_after_handlers_ = true;
+                 complete_request();
+             }
++            return true;
++        }
++
++        /// Called with every piece of a body before it is stored, returns false when the body is over the limit.
++        bool accept_body(size_t length)
++        {
++            if (length <= max_body_ && req_.body.size() <= max_body_ - length)
++                return true;
++
++            refuse(handler_->body_gate().too_large(req_, max_body_));
++            return false;
+         }
+ 
+         void handle()
+@@ -292,6 +307,74 @@ namespace crow
+         }
+ 
+     private:
++        /// Asks the application about a request whose headers are known and whose body is not read yet.
++        bool pass_body_gate()
++        {
++            max_body_ = UINT64_MAX;
++
++            const auto& gate = handler_->body_gate();
++            if (!gate)
++                return true;
++
++            req_.remote_ip_address = adaptor_.address();
++
++            if (auto refusal = gate.access(req_))
++            {
++                refuse(std::move(*refusal));
++                return false;
++            }
++
++            max_body_ = gate.limit(req_);
++
++            // without the header content_length is all ones, a chunked body is counted while it comes
++            const bool declared = !(parser_.flags & F_CHUNKED) && parser_.content_length != UINT64_MAX;
++            if (declared && parser_.content_length > max_body_)
++            {
++                refuse(gate.too_large(req_, max_body_));
++                return false;
++            }
++            return true;
++        }
++
++        /// Answers before the end of the request. The connection can't be used again, the rest of the body is still on its way.
++        void refuse(response&& refusal)
++        {
++            refused_ = true;
++            continue_requested = false;
++            add_keep_alive_ = false;
++            close_connection_ = false;
++
++            ctx_ = detail::context<Middlewares...>();
++            req_.middleware_context = static_cast<void*>(&ctx_);
++            req_.middleware_container = static_cast<void*>(middlewares_);
++
++            res = std::move(refusal);
++            res.set_header("Connection", "close");
++
++            need_to_call_after_handlers_ = true;
++            complete_request();
++        }
++
++        /// Throws away what the client still sends until it closes or the deadline comes.
++        ///
++        /// Closing at once with unread data makes the system send a reset, which can destroy the answer before the client reads it.
++        /// The sending side stays open too: the answer has its length, and some relays lose it after an early FIN.
++        void drain()
++        {
++            auto self = this->shared_from_this();
++            adaptor_.socket().async_read_some(
++              asio::buffer(buffer_),
++              [self](const error_code& ec, std::size_t) {
++                  if (!ec && self->adaptor_.is_open())
++                  {
++                      self->drain();
++                      return;
++                  }
++                  self->cancel_deadline_timer();
++                  self->adaptor_.close();
++              });
++        }
++
+         void prepare_buffers()
+         {
+             res.complete_request_handler_ = nullptr;
+@@ -414,7 +497,15 @@ namespace crow
+                       }
+                   }
+ 
+-                  if (error_while_reading)
++                  if (self->refused_)
++                  {
++                      if (self->adaptor_.is_open())
++                      {
++                          self->start_deadline();
++                          self->drain();
++                      }
++                  }
++                  else if (error_while_reading)
+                   {
+                       self->cancel_deadline_timer();
+                       self->parser_.done();
+@@ -546,6 +637,8 @@ namespace crow
+         bool need_to_call_after_handlers_{};
+         bool need_to_start_read_after_complete_{};
+         bool add_keep_alive_{};
++        bool refused_{};
++        uint64_t max_body_{UINT64_MAX};
+ 
+         std::tuple<Middlewares...>* middlewares_;
+         detail::context<Middlewares...> ctx_;
+diff --git a/include/crow/parser.h b/include/crow/parser.h
+index 1417d6c..a301984 100644
+--- a/include/crow/parser.h
++++ b/include/crow/parser.h
+@@ -82,12 +82,14 @@ namespace crow
+ 
+             self->set_connection_parameters();
+ 
+-            self->process_header();
+-            return 0;
++            // 1 and 2 have a meaning for http_parser, a negative number is a failure: the body is not parsed
++            return self->process_header() ? 0 : -1;
+         }
+         static int on_body(http_parser* self_, const char* at, size_t length)
+         {
+             HTTPParser* self = static_cast<HTTPParser*>(self_);
++            if (!self->handler_->accept_body(length))
++                return -1;
+             self->req.body.insert(self->req.body.end(), at, at + length);
+             return 0;
+         }
+@@ -153,9 +155,9 @@ namespace crow
+             handler_->handle_url();
+         }
+ 
+-        inline void process_header()
++        inline bool process_header()
+         {
+-            handler_->handle_header();
++            return handler_->handle_header();
+         }
+ 
+         inline void process_message()

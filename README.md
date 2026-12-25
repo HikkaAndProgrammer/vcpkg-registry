@@ -4,7 +4,7 @@ My git registry for [vcpkg](https://vcpkg.io/): my own libraries and triplets. T
 
 | Folder        | Contents                                                                      |
 | ------------- | ----------------------------------------------------------------------------- |
-| `ports/`      | ports (only `erslib` for now)                                                 |
+| `ports/`      | ports: `erslib`, `crow`, `mailio`                                             |
 | `versions/`   | vcpkg version database                                                        |
 | `triplets/`   | `x64-linux-app`                                                               |
 | `toolchains/` | triplet chainload toolchain: compiler from `VCPKG_APP_*_COMPILER` and `-fPIC` |
@@ -17,7 +17,7 @@ My git registry for [vcpkg](https://vcpkg.io/): my own libraries and triplets. T
 vcpkg fetches ports from git on its own, but not triplets: a registry only serves `ports/` and `versions/`. So the repository also has to be on disk, the easiest way being a submodule:
 
 ```sh
-git submodule add https://github.com/EilRoviSoft/vcpkg-registry.git vcpkg-registry
+git submodule add https://github.com/HikkaAndProgrammer/vcpkg-registry.git vcpkg-registry
 ```
 
 `vcpkg-configuration.json` (`baseline` = `git -C vcpkg-registry rev-parse HEAD`):
@@ -27,9 +27,9 @@ git submodule add https://github.com/EilRoviSoft/vcpkg-registry.git vcpkg-regist
     "registries": [
         {
             "kind": "git",
-            "repository": "https://github.com/EilRoviSoft/vcpkg-registry.git",
+            "repository": "https://github.com/HikkaAndProgrammer/vcpkg-registry.git",
             "baseline": "<commit SHA>",
-            "packages": ["erslib"]
+            "packages": ["erslib", "crow", "mailio"]
         }
     ],
     "overlay-triplets": ["vcpkg-registry/triplets"]
@@ -66,6 +66,21 @@ target_link_libraries(app PRIVATE erslib::core)
 | `ERSLIB_WEB_USE_BOOST_ASIO`                  | always `ON`                                  |
 | `ERS_TRACE_VERBOSITY`, `ERS_TRACE_MAX_DEPTH` | set in the triplet, currently `2` and `3`    |
 
+
+## crow and mailio
+
+These replace the ports of the same name from the default registry, but only for the names listed in `packages`. A project that uses them no longer needs its own `ports/` folder or `VCPKG_OVERLAY_PORTS`.
+
+| Port     | Difference from upstream                                                |
+| -------- | ----------------------------------------------------------------------- |
+| `crow`   | `body_gate` to refuse a request before its body is read; no CPM         |
+| `mailio` | built as C++26                                                          |
+
+```cmake
+find_package(Crow CONFIG REQUIRED)
+find_package(mailio CONFIG REQUIRED)
+target_link_libraries(app PRIVATE Crow::Crow mailio::mailio)
+```
 
 ## Updating the erslib version
 
