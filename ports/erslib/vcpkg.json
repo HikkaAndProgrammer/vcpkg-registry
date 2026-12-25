@@ -1,0 +1,115 @@
+{
+    "name": "erslib",
+    "version": "1.2.23",
+    "description": "EilRoviSoft's universal library",
+    "homepage": "https://github.com/EilRoviSoft/erslib",
+    "license": "MIT",
+    "dependencies": [
+        "boost-asio",
+        "boost-container",
+        "boost-multi-index",
+        "boost-optional",
+        "boost-preprocessor",
+        "boost-process",
+        "boost-thread",
+        "boost-unordered",
+        "boost-uuid",
+        "cpptrace",
+        "frozen",
+        {
+            "name": "vcpkg-cmake",
+            "host": true
+        },
+        {
+            "name": "vcpkg-cmake-config",
+            "host": true
+        }
+    ],
+    "features": {
+        "contrib": {
+            "description": "Build erslib::contrib",
+            "dependencies": [
+                "inja",
+                "valijson"
+            ]
+        },
+        "crypto": {
+            "description": "Build erslib::crypto",
+            "dependencies": [
+                "botan"
+            ]
+        },
+        "easy-ecs": {
+            "description": "Build erslib::easy_ecs",
+            "dependencies": [
+                {
+                    "name": "erslib",
+                    "default-features": false,
+                    "features": [
+                        "logging",
+                        "modkit"
+                    ]
+                }
+            ]
+        },
+        "expose-general": {
+            "description": "Expose u8/i64/... and fs into the global namespace"
+        },
+        "flux": {
+            "description": "Build erslib::flux",
+            "dependencies": [
+                "libpqxx"
+            ]
+        },
+        "logging": {
+            "description": "Build erslib::logging",
+            "dependencies": [
+                "quill"
+            ]
+        },
+        "luaschema": {
+            "description": "Build erslib::luaschema",
+            "dependencies": [
+                {
+                    "name": "erslib",
+                    "default-features": false,
+                    "features": [
+                        "modkit"
+                    ]
+                },
+                "sol2"
+            ]
+        },
+        "modkit": {
+            "description": "Build erslib::modkit",
+            "dependencies": [
+                "boost-regex",
+                "luajit",
+                {
+                    "name": "pkgconf",
+                    "host": true
+                },
+                "quill",
+                "rmlui",
+                "sdl3",
+                "sol2"
+            ]
+        },
+        "reflection": {
+            "description": "Use C++26 static reflection, requires GCC 16.1 or newer"
+        },
+        "web": {
+            "description": "Build erslib::web",
+            "dependencies": [
+                "crow",
+                {
+                    "name": "erslib",
+                    "default-features": false,
+                    "features": [
+                        "contrib"
+                    ]
+                }
+            ]
+        }
+    }
+}

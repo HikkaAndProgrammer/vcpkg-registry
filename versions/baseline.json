@@ -1,0 +1,8 @@
+{
+    "default": {
+        "erslib": {
+            "baseline": "1.2.23",
+            "port-version": 0
+        }
+    }
+}

@@ -1,0 +1,91 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index cff1cdb..8a21522 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ cmake_minimum_required(VERSION 3.28)
+ 
+ project(erslib
+-	VERSION 1.2.5
++	VERSION 1.2.23
+ 	DESCRIPTION "EilRoviSoft's universal library"
+ 	LANGUAGES CXX
+ )
+@@ -80,6 +80,11 @@ function(erslib_add_library target_name alias_name)
+ endfunction()
+ 
+ 
++function(erslib_export_dependency line)
++	set_property(GLOBAL APPEND PROPERTY ERSLIB_DEPENDENCIES "${line}")
++endfunction()
++
++
+ function(erslib_optional_package target_name package_name dep_target_name compile_definition)
+ 	find_package(${package_name} CONFIG)
+ 
+@@ -87,6 +92,7 @@ function(erslib_optional_package target_name package_name dep_target_name compil
+ 		message(STATUS "erslib: found optional dependency ${package_name} for ${target_name}")
+ 		target_compile_definitions(${target_name} PUBLIC ${compile_definition})
+ 		target_link_libraries(${target_name} PUBLIC ${dep_target_name})
++		erslib_export_dependency("find_dependency(${package_name} CONFIG)")
+ 	else()
+ 		message(STATUS "erslib: optional dependency ${package_name} not found")
+ 	endif()
+@@ -96,6 +102,7 @@ endfunction()
+ function(erslib_required_package target_name package_name dep_target_name)
+ 	find_package(${package_name} CONFIG REQUIRED)
+ 	target_link_libraries(${target_name} PUBLIC ${dep_target_name})
++	erslib_export_dependency("find_dependency(${package_name} CONFIG)")
+ endfunction()
+ 
+ 
+@@ -351,6 +358,7 @@ if(ERSLIB_BUILD_CRYPTO)
+ 	)
+ 
+ 	find_package(botan CONFIG REQUIRED)
++	erslib_export_dependency("find_dependency(botan CONFIG)")
+ 
+ 	if(TARGET botan::botan-static)
+ 		target_link_libraries(erslib_crypto PRIVATE botan::botan-static)
+@@ -481,6 +489,8 @@ if(ERSLIB_BUILD_MODKIT)
+ 	pkg_check_modules(LuaJIT IMPORTED_TARGET luajit)
+ 	target_compile_definitions(erslib_modkit PUBLIC _HAS_LUAJIT)
+ 	target_link_libraries(erslib_modkit PUBLIC PkgConfig::LuaJIT)
++	erslib_export_dependency("find_dependency(PkgConfig)")
++	erslib_export_dependency("pkg_check_modules(LuaJIT REQUIRED IMPORTED_TARGET luajit)")
+ 
+ 	erslib_required_package(erslib_modkit SDL3 SDL3::SDL3)
+ 	erslib_required_package(erslib_modkit quill quill::quill)
+@@ -586,6 +596,10 @@ generate_export_header(erslib_core
+ if(ERSLIB_INSTALL AND NOT CMAKE_SKIP_INSTALL_RULES)
+ 	include(CMakePackageConfigHelpers)
+ 
++	get_property(dependencies GLOBAL PROPERTY ERSLIB_DEPENDENCIES)
++	list(REMOVE_DUPLICATES dependencies)
++	list(JOIN dependencies "\n    " ERSLIB_FIND_DEPENDENCIES)
++
+ 	configure_package_config_file(
+ 		cmake/erslib-config.cmake.in
+ 		erslib-config.cmake
+@@ -633,6 +647,7 @@ if(ERSLIB_INSTALL AND NOT CMAKE_SKIP_INSTALL_RULES)
+ 
+ 	install(FILES
+ 		"${CMAKE_CURRENT_BINARY_DIR}/erslib-config.cmake"
++		"${CMAKE_CURRENT_BINARY_DIR}/erslib-config-version.cmake"
+ 		COMPONENT erslib_dev
+ 		DESTINATION "${ERSLIB_INSTALL_CMAKEDIR}"
+ 	)
+diff --git a/cmake/erslib-config.cmake.in b/cmake/erslib-config.cmake.in
+index 7783ee4..842b2ca 100644
+--- a/cmake/erslib-config.cmake.in
++++ b/cmake/erslib-config.cmake.in
+@@ -11,6 +11,9 @@ macro(import_targets type)
+ endmacro()
+ 
+ if(NOT TARGET erslib::core)
++    include(CMakeFindDependencyMacro)
++    @ERSLIB_FIND_DEPENDENCIES@
++
+     set(type "")
+ 
+     if(DEFINED ERSLIB_SHARED_LIBS)
