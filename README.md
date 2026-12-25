@@ -1,19 +1,20 @@
 # vcpkg-registry
 
-Мой git-registry для [vcpkg](https://vcpkg.io/): свои библиотеки и триплеты. Структура по образцу [retifrav/vcpkg-registry](https://github.com/retifrav/vcpkg-registry).
+My git registry for [vcpkg](https://vcpkg.io/): my own libraries and triplets. The layout follows [retifrav/vcpkg-registry](https://github.com/retifrav/vcpkg-registry).
 
-| Папка | Что в ней |
-| --- | --- |
-| `ports/` | порты (пока только `erslib`) |
-| `versions/` | база версий vcpkg |
-| `triplets/` | `x64-linux-app` |
-| `toolchains/` | chainload-тулчейн триплета: компилятор из `VCPKG_APP_*_COMPILER` и `-fPIC` |
-| `scripts/` | проверка `versions/` |
-| `tests/` | проверка, что порт собирается и линкуется |
+| Folder        | Contents                                                                      |
+| ------------- | ----------------------------------------------------------------------------- |
+| `ports/`      | ports (only `erslib` for now)                                                 |
+| `versions/`   | vcpkg version database                                                        |
+| `triplets/`   | `x64-linux-app`                                                               |
+| `toolchains/` | triplet chainload toolchain: compiler from `VCPKG_APP_*_COMPILER` and `-fPIC` |
+| `scripts/`    | `versions/` check                                                             |
+| `tests/`      | checks that a port builds and links                                           |
 
-## Подключение в проекте
 
-Порты vcpkg берёт из git сам, а триплеты нет: registry отдаёт только `ports/` и `versions/`. Поэтому репозиторий нужен ещё и на диске, проще всего сабмодулем:
+## Using it in a project
+
+vcpkg fetches ports from git on its own, but not triplets: a registry only serves `ports/` and `versions/`. So the repository also has to be on disk, the easiest way being a submodule:
 
 ```sh
 git submodule add https://github.com/EilRoviSoft/vcpkg-registry.git vcpkg-registry
@@ -27,7 +28,7 @@ git submodule add https://github.com/EilRoviSoft/vcpkg-registry.git vcpkg-regist
         {
             "kind": "git",
             "repository": "https://github.com/EilRoviSoft/vcpkg-registry.git",
-            "baseline": "<SHA коммита>",
+            "baseline": "<commit SHA>",
             "packages": ["erslib"]
         }
     ],
@@ -35,9 +36,9 @@ git submodule add https://github.com/EilRoviSoft/vcpkg-registry.git vcpkg-regist
 }
 ```
 
-Стандартный registry по-прежнему задаётся через `builtin-baseline` в `vcpkg.json`.
+The default registry is still set through `builtin-baseline` in `vcpkg.json`.
 
-В `CMakePresets.json` строку `VCPKG_OVERLAY_TRIPLETS` убрать или заменить на `${sourceDir}/vcpkg-registry/triplets`. Локальная папка `triplets/` после этого не нужна. Переменные `VCPKG_APP_C_COMPILER`, `VCPKG_APP_CXX_COMPILER` и `VCPKG_TARGET_TRIPLET` остаются как были.
+In `CMakePresets.json`, remove the `VCPKG_OVERLAY_TRIPLETS` line or point it to `${sourceDir}/vcpkg-registry/triplets`. `VCPKG_APP_C_COMPILER`, `VCPKG_APP_CXX_COMPILER` and `VCPKG_TARGET_TRIPLET` stay as they were.
 
 `vcpkg.json`:
 
@@ -48,29 +49,30 @@ git submodule add https://github.com/EilRoviSoft/vcpkg-registry.git vcpkg-regist
 }
 ```
 
-`CMakeLists.txt`: вместо `FetchContent_Declare(erslib ...)`, `set(ERSLIB_...)` и `FetchContent_MakeAvailable(erslib)`:
+`CMakeLists.txt`, instead of `FetchContent_Declare(erslib ...)`, `set(ERSLIB_...)` and `FetchContent_MakeAvailable(erslib)`:
 
 ```cmake
 find_package(erslib CONFIG REQUIRED)
 target_link_libraries(app PRIVATE erslib::core)
 ```
 
-### Опции erslib
+### erslib options
 
-| Было в CMake | Стало |
-| --- | --- |
-| `ERSLIB_EXPOSE_GENERAL` | feature `expose-general` |
-| `ERSLIB_ENABLE_REFLECTION` | feature `reflection` |
-| `ERSLIB_BUILD_X` | feature `x` (`easy_ecs` называется `easy-ecs`) |
-| `ERSLIB_WEB_USE_BOOST_ASIO` | всегда `ON` |
-| `ERS_TRACE_VERBOSITY`, `ERS_TRACE_MAX_DEPTH` | в триплете, сейчас `2` и `3` |
+| CMake option                                 | Now                                          |
+| -------------------------------------------- | -------------------------------------------- |
+| `ERSLIB_EXPOSE_GENERAL`                      | feature `expose-general`                     |
+| `ERSLIB_ENABLE_REFLECTION`                   | feature `reflection`                         |
+| `ERSLIB_BUILD_X`                             | feature `x` (`easy_ecs` is named `easy-ecs`) |
+| `ERSLIB_WEB_USE_BOOST_ASIO`                  | always `ON`                                  |
+| `ERS_TRACE_VERBOSITY`, `ERS_TRACE_MAX_DEPTH` | set in the triplet, currently `2` and `3`    |
 
-## Обновить версию erslib
 
-1. В `ports/erslib/portfile.cmake` поменять `REF` и `SHA512` (vcpkg при ошибке покажет правильный хэш).
-2. В `ports/erslib/vcpkg.json` поменять `version` (или поднять `port-version`, если версия erslib та же).
-3. Проверить: `tests/erslib/test.sh`.
-4. Закоммитить порт, затем обновить `versions/` и закоммитить ещё раз:
+## Updating the erslib version
+
+1. In `ports/erslib/portfile.cmake`, change `REF` and `SHA512` (on a mismatch vcpkg prints the correct hash).
+2. In `ports/erslib/vcpkg.json`, change `version` (or bump `port-version` if the erslib version is the same).
+3. Check it: `tests/erslib/test.sh`.
+4. Commit the port, then update `versions/` and commit again:
 
 ```sh
 git commit -am "[erslib] update"
@@ -80,10 +82,10 @@ git commit -am "[erslib] versions"
 python scripts/check-versions.py
 ```
 
-5. В проекте поднять `baseline` и обновить сабмодуль.
+5. In the project, raise `baseline` and update the submodule.
 
-Теги erslib лучше делать без букв (`v1.2.24`, не `v1.2.23a`): vcpkg умеет сравнивать только такие.
+Prefer erslib tags without letters (`v1.2.24`, not `v1.2.23a`): vcpkg can only compare those.
 
-## Новый порт (например, fluxmt)
+## Adding a port (for example, fluxmt)
 
-Добавить `ports/fluxmt/`, зависимость `erslib` прописать в его `vcpkg.json`, затем `x-add-version fluxmt`. В проекте добавить `fluxmt` в `packages`.
+Add `ports/fluxmt/`, list the `erslib` dependency in its `vcpkg.json`, then run `x-add-version fluxmt`. In the project, add `fluxmt` to `packages`.
