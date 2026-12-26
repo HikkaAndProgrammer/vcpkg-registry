@@ -1,8 +1,8 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO HikkaAndProgrammer/fluxmt
-    REF f90059ac40f1518e706a4d7f54a2b1e54d5a0101
-    SHA512 0fa3eeaf4dfec0d608db2323731626050a812e25be436997295edc3cd9a2339fdfe3ac83a1f6fafd908fef4f43c5a0da588e733b2f3188ac0ae6223b71a0f02a
+    REF 3a215c9d6bb18aa208b112ceb1798d604fb6f680
+    SHA512 b92cd961852e512cb5d0ea6b5be1b2dc57096f8a2389194e3363e5ba4ebe2fbd505626f6d08912ce34a125ee5cb4b7ba4965d5e39a22dccbfbec605b98e0e533
     HEAD_REF master
     PATCHES
         fix-package-config.patch

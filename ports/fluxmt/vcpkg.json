@@ -1,6 +1,7 @@
 {
     "name": "fluxmt",
     "version-semver": "0.1.0",
+    "port-version": 1,
     "description": "Multi-target database layer: one core, a driver per database",
     "homepage": "https://github.com/HikkaAndProgrammer/fluxmt",
     "license": "MIT",
@@ -34,7 +35,8 @@
         "sqlite": {
             "description": "Build fluxmt::sqlite",
             "dependencies": [
-                "sqlite3"
+                "sqlite3",
+                "utf8proc"
             ]
         },
         "valkey": {

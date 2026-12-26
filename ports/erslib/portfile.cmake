@@ -1,10 +1,8 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO EilRoviSoft/erslib
-    REF v1.2.23a
-    SHA512 f168c52f0df598804e99b5eb5b0950ee9a4e76a93aac39563eac0719b27aa78bf4b9c4c4ae6ad83a1e98f31ca15801896b47d49252f911de32974c752acf585f
-    PATCHES
-        fix-package-config.patch
+    REF v1.2.24
+    SHA512 2ca51150c014a015fbd0a3549f598aa674c506526c7336a19c9770bb9d425fce4003fcd2254a0f9a69da4f84cffef5305e3b8c066904cec29c62a1339ca7a315
 )
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
