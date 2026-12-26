@@ -1,0 +1,37 @@
+diff --git a/cmake/fluxmt-config.cmake.in b/cmake/fluxmt-config.cmake.in
+index 999a4be..81a46f5 100644
+--- a/cmake/fluxmt-config.cmake.in
++++ b/cmake/fluxmt-config.cmake.in
+@@ -3,7 +3,7 @@
+ include(CMakeFindDependencyMacro)
+ 
+ 
+-macro(import_targets type)
++macro(fluxmt_import_targets type)
+     if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/fluxmt-${type}-targets.cmake")
+         set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE "fluxmt ${type} libraries were requested but not found")
+         set(${CMAKE_FIND_PACKAGE_NAME}_FOUND OFF)
+@@ -44,7 +44,7 @@ if(NOT TARGET fluxmt::core)
+         set(type "shared")
+     endif()
+ 
+-    import_targets(${type})
++    fluxmt_import_targets(${type})
+ endif()
+ 
+ 
+diff --git a/cmake/valkey.cmake b/cmake/valkey.cmake
+index 615ccf3..443d6a0 100644
+--- a/cmake/valkey.cmake
++++ b/cmake/valkey.cmake
+@@ -1,6 +1,10 @@
+ include(FetchContent)
+ 
+ macro(fluxmt_provide_valkey)
++	if(NOT TARGET valkey::valkey)
++		find_package(valkey CONFIG QUIET)
++	endif()
++
+ 	if(NOT TARGET valkey::valkey)
+ 		set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+ 		set(DISABLE_TESTS ON)

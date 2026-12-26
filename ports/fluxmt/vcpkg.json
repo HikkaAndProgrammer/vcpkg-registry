@@ -1,0 +1,47 @@
+{
+    "name": "fluxmt",
+    "version-semver": "0.1.0",
+    "description": "Multi-target database layer: one core, a driver per database",
+    "homepage": "https://github.com/HikkaAndProgrammer/fluxmt",
+    "license": "MIT",
+    "dependencies": [
+        "boost-uuid",
+        {
+            "name": "erslib",
+            "default-features": false,
+            "features": [
+                "contrib",
+                "logging",
+                "reflection"
+            ]
+        },
+        {
+            "name": "vcpkg-cmake",
+            "host": true
+        },
+        {
+            "name": "vcpkg-cmake-config",
+            "host": true
+        }
+    ],
+    "features": {
+        "psql": {
+            "description": "Build fluxmt::psql",
+            "dependencies": [
+                "libpqxx"
+            ]
+        },
+        "sqlite": {
+            "description": "Build fluxmt::sqlite",
+            "dependencies": [
+                "sqlite3"
+            ]
+        },
+        "valkey": {
+            "description": "Build fluxmt::valkey",
+            "dependencies": [
+                "libvalkey"
+            ]
+        }
+    }
+}

@@ -4,7 +4,7 @@ My git registry for [vcpkg](https://vcpkg.io/): my own libraries and triplets. T
 
 | Folder        | Contents                                                                      |
 | ------------- | ----------------------------------------------------------------------------- |
-| `ports/`      | ports: `erslib`, `crow`, `mailio`                                             |
+| `ports/`      | `erslib`, `fluxmt`, `crow`, `mailio`, `libvalkey`                             |
 | `versions/`   | vcpkg version database                                                        |
 | `triplets/`   | `x64-linux-app`                                                               |
 | `toolchains/` | triplet chainload toolchain: compiler from `VCPKG_APP_*_COMPILER` and `-fPIC` |
@@ -29,7 +29,7 @@ git submodule add https://github.com/HikkaAndProgrammer/vcpkg-registry.git vcpkg
             "kind": "git",
             "repository": "https://github.com/HikkaAndProgrammer/vcpkg-registry.git",
             "baseline": "<commit SHA>",
-            "packages": ["erslib", "crow", "mailio"]
+            "packages": ["erslib", "fluxmt", "libvalkey", "crow", "mailio"]
         }
     ],
     "overlay-triplets": ["vcpkg-registry/triplets"]
@@ -82,6 +82,24 @@ find_package(mailio CONFIG REQUIRED)
 target_link_libraries(app PRIVATE Crow::Crow mailio::mailio)
 ```
 
+## fluxmt
+
+```json
+{
+    "name": "fluxmt",
+    "features": ["psql", "sqlite", "valkey"]
+}
+```
+
+```cmake
+find_package(fluxmt CONFIG REQUIRED COMPONENTS psql)
+target_link_libraries(app PRIVATE fluxmt::psql)
+```
+
+It brings `erslib` with `reflection`, `contrib` and `logging`. The `valkey` feature uses the `libvalkey` port from this registry, so `libvalkey` must be listed in `packages` too.
+
+The port is pinned to a commit of fluxmt, which has no tags yet. To update it, change `REF` and `SHA512` and bump `port-version` (or `version-semver`), then follow the steps below with `fluxmt` instead of `erslib`.
+
 ## Updating the erslib version
 
 1. In `ports/erslib/portfile.cmake`, change `REF` and `SHA512` (on a mismatch vcpkg prints the correct hash).
@@ -101,6 +119,7 @@ python scripts/check-versions.py
 
 Prefer erslib tags without letters (`v1.2.24`, not `v1.2.23a`): vcpkg can only compare those.
 
-## Adding a port (for example, fluxmt)
+## Adding a port
 
-Add `ports/fluxmt/`, list the `erslib` dependency in its `vcpkg.json`, then run `x-add-version fluxmt`. In the project, add `fluxmt` to `packages`.
+Add `ports/<name>/`, commit it, then run `x-add-version <name>` as above. In the project, add the name to `packages`.
+
